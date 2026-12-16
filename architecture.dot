@@ -1,0 +1,59 @@
+digraph arch {
+  graph [rankdir=TB, fontname="Helvetica", fontsize=24, labelloc=t, pad=0.5, nodesep=0.6, ranksep=0.45, newrank=true, bgcolor="white",
+         label=<<b>AI and IoT-Based Smart Medical Waste Segregation System – System Architecture</b><br/><font point-size="15">BCS508 EVS Assignment · Bin colours as per Bio-Medical Waste Management Rules, 2016</font><br/> >];
+  node  [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=14, penwidth=1.5, margin="0.2,0.1", width=3.6];
+  edge  [fontname="Helvetica", fontsize=12, color="#47584f", penwidth=1.5];
+
+  subgraph cluster_ai {
+    label=<<b>AI / ML WASTE CLASSIFICATION</b>>; style="rounded,dashed"; color="#7f8c88"; fontsize=16;
+    waste  [label=<<b>1. Medical Waste Input</b><br/><font point-size="12">item placed by healthcare worker at point of generation</font>>, fillcolor="#fdecea", color="#c0362c"];
+    camera [label=<<b>Camera / Image Capture</b><br/><font point-size="12">webcam, phone camera or image upload</font>>, fillcolor="#e8f0fb", color="#2f6fd6"];
+    cv     [label=<<b>2. Computer Vision</b><br/><font point-size="12">resize 64×64 · HOG shape features · HSV colour histogram</font>>, fillcolor="#eef6f2", color="#127a5c"];
+    ml     [label=<<b>ML Classification</b><br/><font point-size="12">SVM model trained on labelled waste images</font>>, fillcolor="#eef6f2", color="#127a5c"];
+    cat    [label=<<b>3. Waste Category Identification</b><br/><font point-size="12">syringe · gloves · IV tubing · needle<br/>soiled dressing · glass vial · general  (+ confidence)</font>>, fillcolor="#eef6f2", color="#127a5c"];
+    safe   [label=<<b>Safety Rules</b><br/><font point-size="12">possible sharp → sharps container<br/>low confidence → manual check</font>>, fillcolor="#fff6dd", color="#c98a00"];
+    reco   [label=<<b>4. Correct Disposal Bin Recommendation</b><br/><font point-size="12">shown to the healthcare worker</font>>, fillcolor="#eef6f2", color="#127a5c"];
+    waste -> camera [label=" photo"];
+    camera -> cv [label=" image"];
+    cv -> ml [label=" feature vector"];
+    ml -> cat;
+    cat -> safe;
+    safe -> reco;
+  }
+
+  subgraph cluster_iot {
+    label=<<b>SMART BINS + IoT MONITORING</b>>; style="rounded,dashed"; color="#7f8c88"; fontsize=16;
+    bins [shape=plain, label=<
+      <table border="0" cellborder="1" cellspacing="3" cellpadding="7">
+        <tr><td colspan="5"><b>5. Smart Bins</b></td></tr>
+        <tr>
+          <td bgcolor="#f2c400"><b>Yellow</b><br/><font point-size="10">dressings</font></td>
+          <td bgcolor="#e2574c"><font color="white"><b>Red</b><br/><font point-size="10">plastics</font></font></td>
+          <td bgcolor="#f4f6f8"><b>White</b><br/><font point-size="10">sharps</font></td>
+          <td bgcolor="#2f6fd6"><font color="white"><b>Blue</b><br/><font point-size="10">glass</font></font></td>
+          <td bgcolor="#3a3a3a"><font color="white"><b>Black</b><br/><font point-size="10">general</font></font></td>
+        </tr>
+      </table>>];
+    sensor [label=<<b>Fill-Level Sensors</b><br/><font point-size="12">ultrasonic HC-SR04 + ESP32 under each lid<br/>measures distance to waste surface</font>>, fillcolor="#e8f0fb", color="#2f6fd6"];
+    iot    [label=<<b>6. IoT Monitoring</b><br/><font point-size="12">readings sent over Wi-Fi (HTTP + JSON)<br/>fill % = (bin depth − distance) / depth</font>>, fillcolor="#e8f0fb", color="#2f6fd6"];
+    bins -> sensor [label=" sensed by"];
+    sensor -> iot;
+  }
+
+  subgraph cluster_out {
+    label=<<b>OUTPUT</b>>; style="rounded,dashed"; color="#7f8c88"; fontsize=16;
+    server [label=<<b>Flask Web Server + REST API</b><br/><font point-size="12">/api/classify · /api/bins · /api/alerts</font>>, fillcolor="#f3eefb", color="#7a4cc2", width=4.2];
+    db     [shape=cylinder, label=<<b>SQLite Database</b><br/><font point-size="12">records · bin readings · alerts</font>>, fillcolor="#f3eefb", color="#7a4cc2", width=2.8];
+    dash   [label=<<b>7. Web Dashboard</b><br/><font point-size="12">waste category · recommended bin<br/>live bin levels · classification records</font>>, fillcolor="#e6f4ee", color="#127a5c"];
+    alert  [label=<<b>Collection Alerts</b><br/><font point-size="12">≥80% warning · ≥95% critical<br/>waste handler empties the bin</font>>, fillcolor="#fdecea", color="#c0362c"];
+    server -> db [dir=both];
+    server -> dash;
+    server -> alert;
+    {rank=same; db; dash; alert;}
+  }
+
+  {rank=same; reco; bins;}
+  reco -> bins [label=" worker disposes\n in correct bin"];
+  reco -> server [label=" classification result"];
+  iot -> server [label=" fill level"];
+}
