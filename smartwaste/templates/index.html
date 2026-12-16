@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Medical Waste Segregation</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <div>
+    <h1>Smart Medical Waste Segregation</h1>
+    <p class="sub">AI waste classification + IoT bin monitoring · Ward 3</p>
+  </div>
+  <div class="model-tag">ML model test accuracy: {{ '%.1f' % (model_acc * 100) if model_acc else 'n/a' }}%</div>
+</header>
+
+<main>
+  <section class="card" id="classify">
+    <h2>1. Identify waste</h2>
+    <p class="hint">Upload a photo, use the camera, or pick a sample image.</p>
+    <div class="row">
+      <label class="btn">Upload image<input type="file" id="file" accept="image/*" hidden></label>
+      <button class="btn" id="camBtn">Use camera</button>
+      <button class="btn primary" id="snapBtn" hidden>Capture</button>
+    </div>
+    <video id="video" autoplay playsinline hidden></video>
+    <canvas id="canvas" hidden></canvas>
+
+    {% if samples %}
+    <details class="samples">
+      <summary>Sample images ({{ samples|length }})</summary>
+      <div class="sample-grid">
+        {% for s in samples %}<img src="/samples/{{ s }}" alt="{{ s }}" data-name="{{ s }}" title="{{ s }}">{% endfor %}
+      </div>
+    </details>
+    {% endif %}
+
+    <div id="result" class="result" hidden>
+      <img id="preview" alt="captured waste">
+      <div>
+        <div class="res-label" id="resLabel"></div>
+        <div class="res-conf" id="resConf"></div>
+        <div class="bin-reco" id="binReco"></div>
+        <div class="res-note" id="resNote"></div>
+        <div class="res-warn" id="resWarn"></div>
+        <ul class="top3" id="top3"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="bins">
+    <h2>2. Smart bins (live)</h2>
+    <p class="hint">Fill levels from ultrasonic sensors. Alert at {{ alert_threshold }}%, critical at {{ critical_threshold }}%.</p>
+    <div id="binGrid" class="bin-grid"></div>
+  </section>
+
+  <section class="card" id="alerts">
+    <h2>3. Collection alerts</h2>
+    <ul id="alertList" class="alerts"><li class="muted">No open alerts.</li></ul>
+  </section>
+
+  <section class="card wide" id="records">
+    <h2>4. Classification records</h2>
+    <div id="counts" class="counts"></div>
+    <table>
+      <thead><tr><th>Time</th><th>Waste</th><th>Confidence</th><th>Bin</th><th>Source</th></tr></thead>
+      <tbody id="recordBody"><tr><td colspan="5" class="muted">Nothing classified yet.</td></tr></tbody>
+    </table>
+  </section>
+</main>
+
+<footer>BCS508 EVS prototype · Bin colours follow the Bio-Medical Waste Management Rules, 2016</footer>
+<script>window.CATEGORIES = {{ categories|tojson }};</script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
